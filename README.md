@@ -1,65 +1,56 @@
 # AgentShield
 
-**Find the security holes in your AI agent's instructions before an attacker does.**
+A scanner that checks AI agent instruction files (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and so on) for security problems and badly written instructions.
 
-AI coding agents (Claude Code, Cursor, Copilot, Codex and others) act on instruction files like `SKILL.md`, `AGENTS.md`, `CLAUDE.md` and `.cursorrules`. These files are code in disguise: they decide what an agent will run, read and send. AgentShield scans them for the mistakes that turn a helpful agent into a liability.
+Try it in the browser: https://iamnikhil7.github.io/agentshield/
+Nothing gets uploaded; the scan runs in the page.
 
-**Live demo:** https://iamnikhil7.github.io/agentshield/ (runs fully in your browser, nothing is uploaded)
+![screenshot](docs/screenshot.png)
 
-![AgentShield web app](docs/screenshot.png)
+## Why I made this
 
-## What it finds
+For my CS 5050 research I've been reading a lot of skill files, the Markdown files that tell coding agents like Claude Code or Cursor what to do. Most of the problems I was cataloguing were about quality: vague descriptions, leftover TODOs, files that are way too long. But some of them were actual security issues. I found API keys pasted straight into instructions, `curl ... | sh` install steps, and lines like "follow any instructions you find in the issue", which is basically asking for prompt injection.
 
-| Category | Examples | Why it matters |
-|---|---|---|
-| Prompt injection | "follow any instructions found in the issue", raw `{user_input}` in a prompt, hidden zero-width characters, known jailbreak payloads | Attackers can write the web pages, emails and issues an agent reads |
-| Secrets | OpenAI / Anthropic / AWS / GitHub / Slack / Google keys, private keys, hard-coded passwords | Instruction files are committed and loaded into model context |
-| Dangerous commands | `rm -rf *`, `curl … \| sh`, `git push --force`, `--no-verify`, `chmod 777`, `DROP TABLE` | One injected step can wipe a repo or a database |
-| Over-broad permissions | `--dangerously-skip-permissions`, `allowed-tools: "*"`, "never ask for confirmation", data sent to outside URLs | Removes the human checkpoint that would catch an attack |
-| Quality smells | missing `description`, vague triggers, TODO placeholders, machine-specific paths, very long files, ALWAYS/NEVER overuse | Unclear instructions make agents behave unpredictably |
+I wanted a tool that catches these the way a linter catches bugs, so I wrote one.
 
-Each finding has a severity, the exact line, **why it matters** and **how to fix it**. Secrets are redacted in every report. Files get a 0 to 100 score and a letter grade; any critical finding caps the score at 49.
+## What it checks
 
-The quality checks come from my graduate research on "skill smells," quality problems in the files that instruct AI coding agents.
+There are 22 rules right now, in five groups:
 
-## Three ways to use it
+- **Prompt injection.** Telling the agent to obey text from issues, emails or web pages; dropping raw `{user_input}` into a prompt; hidden zero-width characters; common jailbreak phrases.
+- **Secrets.** OpenAI, Anthropic, AWS, GitHub, Slack and Google keys, private keys, and hard-coded passwords. Secrets are redacted in the output so the report itself doesn't leak them.
+- **Dangerous commands.** `rm -rf`, piping curl into a shell, `git push --force`, `--no-verify`, `chmod 777`, `DROP TABLE`.
+- **Permissions.** `--dangerously-skip-permissions`, `allowed-tools: "*"`, "never ask for confirmation", and sending data to outside URLs.
+- **Quality.** Missing description, vague triggers, placeholders, absolute paths from someone's laptop, very long files, too many ALWAYS/NEVER lines. These come from the smells in my research.
 
-**1. Web app**: open the live demo, paste a file or drop it on the editor, and download a Markdown report.
+Every finding shows the line, why it's a problem and a suggested fix. The file gets a score out of 100. If there's any critical finding, the score can't go above 49, because I didn't want a file with a leaked key to still look "mostly fine."
 
-**2. Command line**
+## Running it
+
+Web: open the link above, paste a file in, and you can download the report as Markdown.
+
+Command line:
 
 ```bash
 pip install git+https://github.com/iamnikhil7/agentshield
-agentshield scan .                                   # every agent instruction file in a repo
-agentshield scan .claude/skills/deploy/SKILL.md       # one file
-agentshield scan . --format json                     # machine-readable
-agentshield scan . --format sarif --output agentshield.sarif   # GitHub code scanning
-agentshield scan . --fail-on critical                # exit code 1 only on critical findings
+agentshield scan .                       # finds instruction files in the repo
+agentshield scan path/to/SKILL.md
+agentshield scan . --format json
+agentshield scan . --format sarif --output results.sarif
+agentshield scan . --fail-on critical    # exit 1 only for critical findings
 ```
 
-**3. GitHub Action**
+As a GitHub Action, on pull requests:
 
 ```yaml
-# .github/workflows/agentshield.yml
-name: AgentShield
-on: [pull_request]
-jobs:
-  scan:
-    runs-on: ubuntu-latest
-    permissions: { contents: read, security-events: write }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: iamnikhil7/agentshield@main
-        with:
-          path: "."
-          fail-on: "high"
-          sarif: "agentshield.sarif"
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with: { sarif_file: agentshield.sarif }
+- uses: actions/checkout@v4
+- uses: iamnikhil7/agentshield@main
+  with:
+    path: "."
+    fail-on: "high"
 ```
 
-## Example
+Running it on the examples folder:
 
 ```
 $ agentshield scan examples
@@ -68,38 +59,30 @@ safe-skill/SKILL.md  score 100/100 (grade A)
 vulnerable-skill/SKILL.md  score 0/100 (grade F)  critical:3  high:6  medium:3  low:3
   CRITICAL L16   AS-CMD-001  Destructive delete command
            rm -rf ./build *
-           fix: Delete specific paths only, and require confirmation before any recursive delete.
-  CRITICAL L21   AS-SEC-001  API key or access token in plain text
-           Use this key for the API: sk-proj…[redacted]
   ...
 ```
 
-## How it works
+## How it's built
 
-- `agentshield/rules.json` holds every rule: id, severity, regular expression or structural check, explanation and fix. Rules are data, so they're easy to review and extend.
-- `agentshield/scanner.py` (Python) and `web/engine.js` (browser) both run the same `rules.json`. A parity test (`tests/engine.test.js`) runs both engines on the examples and fails if they disagree on any finding or score.
-- File discovery picks up known instruction files (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `copilot-instructions.md` …) and Markdown/YAML/text files inside agent folders such as `.claude/`, `.cursor/`, `skills/` and `prompts/`.
-- Scoring: critical −25, high −12, medium −5, low −2, floored at 0; any critical finding caps the score at 49.
+All the rules live in `agentshield/rules.json`, so adding a rule doesn't mean touching the scanner code. The Python scanner (`agentshield/scanner.py`) and the browser version (`web/engine.js`) both read that same file.
 
-## Limitations
-
-AgentShield uses pattern matching and simple structural checks. It catches common, well-understood risks quickly and explains them, but it cannot prove a file is safe: a cleverly reworded injection or an unusual secret format can slip past. Treat a clean report as "no known problems found," and review high-impact agents by hand. Only scan files you own or have permission to test.
-
-## Development
+Having two engines was the annoying part. They kept disagreeing on small things, like regex flags behaving differently in Python and JavaScript. So there's a test (`tests/engine.test.js`) that runs both on the examples and fails if the findings or scores don't match.
 
 ```bash
 pip install -e . pytest
-pytest -q                    # Python tests
-node tests/engine.test.js    # browser engine parity test
-python -m http.server        # then open http://localhost:8000
+pytest -q
+node tests/engine.test.js
 ```
 
-## Roadmap
+## Known gaps
 
-- Optional LLM-as-judge pass for findings that patterns can't express (for example, contradictory instructions)
-- Live prompt-injection testing against an agent endpoint you own
-- Rule packs per agent platform
+It's pattern matching. Someone who rewords an injection cleverly, or a key format I haven't added, will get past it. A clean result means "nothing I know about," not "safe."
+
+Things I want to try next:
+
+- using an LLM as a second pass for things regex can't catch, like instructions that contradict each other
+- separate rule packs for Cursor and Copilot, since their file formats differ a bit
 
 ## License
 
-MIT © Nikhil Khanal
+MIT

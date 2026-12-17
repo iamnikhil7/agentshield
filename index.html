@@ -90,8 +90,8 @@
 
 <main class="wrap">
   <div class="hero">
-    <h1>Find the <em>security holes</em> in your AI agent's instructions before an attacker does.</h1>
-    <p>Paste a SKILL.md, AGENTS.md, CLAUDE.md, .cursorrules file or system prompt. AgentShield flags prompt-injection openings, leaked secrets, dangerous commands, over-broad permissions and quality smells, and tells you how to fix each one. Everything runs in your browser; nothing is uploaded.</p>
+    <h1>Check your agent's instruction files for <em>security problems</em>.</h1>
+    <p>Paste in a SKILL.md, AGENTS.md, CLAUDE.md or .cursorrules file. It looks for prompt injection, leaked keys, risky shell commands, permissions that are too broad, and instructions that are just badly written. The scan runs in your browser, so nothing is uploaded.</p>
   </div>
 
   <div class="grid">
@@ -151,7 +151,7 @@ agentshield scan . --format sarif --output agentshield.sarif   # GitHub code sca
   </section>
 </main>
 
-<footer><div class="wrap">Built by <a href="https://nikhilportfolio-omega.vercel.app">Nikhil Khanal</a>. Pattern-based checks catch common risks but can't prove a file is safe; review high-impact agents by hand too. MIT licensed.</div></footer>
+<footer><div class="wrap">Made by <a href="https://nikhilportfolio-omega.vercel.app">Nikhil Khanal</a> at BGSU. It's pattern matching, so a clean result isn't a guarantee. <a href="https://github.com/iamnikhil7/agentshield">Source on GitHub</a>.</div></footer>
 
 <script src="web/engine.js"></script>
 <script>
