@@ -83,6 +83,8 @@ Things I want to try next:
 - using an LLM as a second pass for things regex can't catch, like instructions that contradict each other
 - separate rule packs for Cursor and Copilot, since their file formats differ a bit
 
+There are more notes on the bugs and design decisions in [NOTES.md](NOTES.md).
+
 ## License
 
 MIT
