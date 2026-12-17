@@ -1,0 +1,18 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e . pytest
+      - run: pytest -q
+      - run: node tests/engine.test.js
+      - name: Scan this repo's own example of a safe skill
+        run: agentshield scan examples/safe-skill
