@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Security and quality scanner for AI agent instruction files (SKILL.md, AGENTS.md, CLAUDE.md, .cursorrules)"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
 authors = [{ name = "Nikhil Khanal" }]
 
 [project.scripts]

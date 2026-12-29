@@ -84,7 +84,3 @@ Things I want to try next:
 - separate rule packs for Cursor and Copilot, since their file formats differ a bit
 
 There are more notes on the bugs and design decisions in [NOTES.md](NOTES.md).
-
-## License
-
-MIT
