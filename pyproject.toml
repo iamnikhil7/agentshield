@@ -13,5 +13,8 @@ authors = [{ name = "Nikhil Khanal" }]
 [project.scripts]
 agentshield = "agentshield.cli:main"
 
+[tool.setuptools]
+packages = ["agentshield"]
+
 [tool.setuptools.package-data]
 agentshield = ["rules.json"]
